@@ -60,16 +60,13 @@ ig-auto-poster/
 ├── .github/
 │   └── workflows/
 │       └── post_daily.yaml
-├── api/
-│   └── index.py
 ├── src/
 │   ├── __init__.py
 │   └── poster.py
 ├── .env.example
 ├── .gitignore
 ├── README.md
-├── requirements.txt
-└── touch.txt
+└── requirements.txt
 ```
 
 ### `.github/workflows/post_daily.yaml`
@@ -84,15 +81,7 @@ Ele:
 - fornece as variáveis de ambiente por meio de GitHub Secrets;
 - executa `python src/poster.py`.
 
-### `api/index.py`
-
-Contém a aplicação FastAPI:
-
-- endpoint `GET /` para verificar se o serviço está ativo;
-- endpoint `POST /api/publish`;
-- endpoint `GET /api/publish`.
-
-A API aceita os dois métodos para facilitar integrações com plataformas de cron, chamadas manuais e webhooks.
+### 
 
 ### `src/poster.py`
 
@@ -125,12 +114,6 @@ Impede o versionamento local de:
 
 - `.env`;
 - `.venv`.
-
-### `touch.txt`
-
-Arquivo auxiliar que registra comandos usados durante a preparação do ambiente local.
-
-Ele não é utilizado pela aplicação e pode ser removido ou transformado em documentação de histórico de instalação.
 
 ---
 
@@ -1044,3 +1027,5 @@ Sugestões organizadas por prioridade:
 18. adicionar Docker;
 19. implementar pipeline de testes e lint;
 20. separar ambientes de desenvolvimento e produção.
+
+### 
