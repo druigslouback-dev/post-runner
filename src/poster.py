@@ -48,37 +48,36 @@ def build_caption(filename: str) -> str:
     return f"{base}\n\n#detalhes #processo"
 
 
+API = "https://graph.facebook.com/v27.0"
+
+def chamar_meta(metodo, caminho, **kwargs):
+    resp = requests.request(metodo, f"{API}/{caminho}", timeout=30, **kwargs)
+    if not resp.ok:
+        raise RuntimeError(f"Meta respondeu {resp.status_code}: {resp.text}")
+    return resp.json()
+
 def publish_to_instagram(payload: PublishPayload) -> str:
-    base_url = f"https://graph.facebook.com/v21.0/{payload.ig_user_id}"
+    token = payload.access_token
+    container = chamar_meta("POST", f"{payload.ig_user_id}/media", data={
+        "image_url": str(payload.image_url),
+        "caption": payload.caption,
+        "access_token": token,
+    })
 
-    # 1. Criar container de mídia
-    container_resp = requests.post(
-        f"{base_url}/media",
-        data={
-            "image_url": str(payload.image_url),
-            "caption": payload.caption,
-            "access_token": payload.access_token,
-        },
-        timeout=30,
-    )
-    container_resp.raise_for_status()
-    creation_id = container_resp.json()["id"]
+    for _ in range(30):  # até 30 tentativas
+        info = chamar_meta("GET", container["id"], params={
+            "fields": "status_code,status", "access_token": token})
+        if info["status_code"] == "FINISHED":
+            break
+        if info["status_code"] == "ERROR":
+            raise RuntimeError(f"Mídia recusada: {info}")
+        time.sleep(10)
+    else:
+        raise RuntimeError("A mídia não ficou pronta a tempo")
 
-    # Pausa curta para processamento da mídia pela Meta
-    time.sleep(5)
-
-    # 2. Publicar container
-    publish_resp = requests.post(
-        f"{base_url}/media_publish",
-        data={
-            "creation_id": creation_id,
-            "access_token": payload.access_token,
-        },
-        timeout=30,
-    )
-    publish_resp.raise_for_status()
-    return publish_resp.json()["id"]
-
+    publicado = chamar_meta("POST", f"{payload.ig_user_id}/media_publish", data={
+        "creation_id": container["id"], "access_token": token})
+    return publicado["id"]
 
 def move_file(service, file_id: str, from_folder_id: str, to_folder_id: str):
     service.files().update(
@@ -91,8 +90,11 @@ def move_file(service, file_id: str, from_folder_id: str, to_folder_id: str):
 
 def run_poster() -> dict:
     queue_id = os.environ["DRIVE_QUEUE_FOLDER_ID"]
+    print(f"Queue folder ID: {queue_id}")
     posted_id = os.environ["DRIVE_POSTED_FOLDER_ID"]
+    print(f"Posted folder ID: {posted_id}")
     sa_json = os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"]
+    print(f"Service account JSON: {sa_json}")
 
     drive = get_drive_service(sa_json)
     target = pick_oldest_image(drive, queue_id)
